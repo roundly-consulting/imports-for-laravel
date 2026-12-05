@@ -18,6 +18,9 @@ final class SerialDate
 {
     public const int MAX = 2_958_465;   // 9999-12-31
 
+    /** The 1904 system counts from 1904-01-01, 1,462 days after the 1900 system's day 0. */
+    public const int MAX_1904 = self::MAX - 1_462;
+
     public static function toDate(string $serial, bool $date1904, string $timezone): ?CarbonImmutable
     {
         if (! is_numeric($serial)) {
@@ -26,7 +29,7 @@ final class SerialDate
 
         $value = (float) $serial;
 
-        if ($value < 0 || $value >= self::MAX + 1 || (! $date1904 && $value >= 60 && $value < 61)) {
+        if ($value < 0 || $value >= ($date1904 ? self::MAX_1904 : self::MAX) + 1 || (! $date1904 && $value >= 60 && $value < 61)) {
             return null;
         }
 
