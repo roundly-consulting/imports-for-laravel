@@ -176,7 +176,7 @@ it('matches the schema contract fixture', function (): void {
         $tables[$table] = [
             'columns' => array_map(static fn (array $column): array => [
                 'name' => $column['name'],
-                'type' => $column['type_name'],
+                'type' => strtolower((string) $column['type']),
                 'nullable' => $column['nullable'],
                 'default' => $column['default'],
                 'auto_increment' => $column['auto_increment'],
