@@ -36,6 +36,8 @@ use Throwable;
  */
 final readonly class BuildErrorReportAction
 {
+    private const int XLSX_CELL_LENGTH = 32767;
+
     public function __construct(private ImporterRegistry $registry) {}
 
     public function execute(ImportSession $session, TemplateFormat $format, ?Model $actor, ?string $locale = null): Template
@@ -77,7 +79,7 @@ final readonly class BuildErrorReportAction
                 $writer->close();
             } else {
                 $writer = new XlsxWriter($path, $directory);
-                $writer->addSheet($errors, $rows, new SheetLayout(boldHeader: true, freezeHeader: true));
+                $writer->addSheet($errors, self::clipped($rows), new SheetLayout(boldHeader: true, freezeHeader: true));
                 $writer->close();
             }
         } catch (Throwable $exception) {
@@ -89,6 +91,20 @@ final readonly class BuildErrorReportAction
         $name = pathinfo($session->file_name, PATHINFO_FILENAME);
 
         return new Template($path, $directory, $format, ($name === '' ? 'import' : $name).'-errors.'.$format->value);
+    }
+
+    /**
+     * Every cell cut to the 32,767 characters an XLSX cell holds: a row's joined messages (or a cell,
+     * when `imports.limits.cell_length` allows more) would otherwise fail the whole report.
+     *
+     * @param  iterable<int, list<string|null>>  $rows
+     * @return Generator<int, list<string|null>>
+     */
+    private static function clipped(iterable $rows): Generator
+    {
+        foreach ($rows as $row) {
+            yield array_map(static fn (?string $cell): ?string => $cell === null ? null : mb_substr(mb_scrub($cell, 'UTF-8'), 0, self::XLSX_CELL_LENGTH), $row);
+        }
     }
 
     /**

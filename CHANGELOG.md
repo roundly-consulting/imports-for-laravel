@@ -11,6 +11,9 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 - A commit resumed after the sweeper abandoned it, or an undo retried after it was abandoned, is no longer closed as
   `cancelled` (or its undo finished early) by the late callbacks of the job batch it replaced.
 - An XLSX serial date past 9999-12-31 in a 1904 workbook is refused like one in a 1900 workbook.
+- The XLSX error report cuts every cell to the 32,767 characters a cell holds instead of failing on a row with long
+  messages (or a long cell when `imports.limits.cell_length` allows more); the XLSX writer strips U+FFFE and U+FFFF,
+  which Excel refuses.
 
 ## 1.3.0 - 2026-11-25
 

@@ -373,7 +373,9 @@ final class XlsxWriter
             throw new RuntimeException('A cell holds more than 32,767 characters.');
         }
 
-        return (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $value);
+        // C0 controls and the noncharacters U+FFFE / U+FFFF are not legal XML characters: Excel
+        // refuses a file that holds them.
+        return (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x{FFFE}\x{FFFF}]/u', '', $value);
     }
 
     private function contentTypes(): string
