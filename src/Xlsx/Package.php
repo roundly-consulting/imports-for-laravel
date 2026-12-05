@@ -86,6 +86,8 @@ final class Package
     /**
      * Advance the reader one node, refusing a DOCTYPE and turning a parse error or a crossed byte
      * cap into a rejection.
+     *
+     * @phpstan-impure
      */
     public function read(XMLReader $reader): bool
     {
