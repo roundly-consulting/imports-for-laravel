@@ -484,15 +484,15 @@ it('matches the values contract fixture', function (): void {
 
     foreach ($fields as $type => $field) {
         foreach ($cells as [$kind, $raw]) {
-            $cell = match ($kind) {
-                'text' => Cell::text($raw),
-                'number' => Cell::number($raw),
-                'boolean' => Cell::boolean($raw),
-                'date' => Cell::date(CarbonImmutable::parse($raw, 'Europe/Bratislava')),
-                'error' => Cell::error($raw),
-            };
-
             foreach (['sk' => $normalizer, 'en' => $english] as $locale => $instance) {
+                // A reader builds date cells in the session timezone, as the normaliser reads them.
+                $cell = match ($kind) {
+                    'text' => Cell::text($raw),
+                    'number' => Cell::number($raw),
+                    'boolean' => Cell::boolean($raw),
+                    'date' => Cell::date(CarbonImmutable::parse($raw, $locale === 'sk' ? 'Europe/Bratislava' : 'UTC')),
+                    'error' => Cell::error($raw),
+                };
                 $coerced = $instance->normalize($field, $cell);
                 $value = $coerced->value;
                 $normalized[] = [
