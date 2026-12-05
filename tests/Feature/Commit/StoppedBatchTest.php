@@ -129,3 +129,38 @@ test('a_rollback_chunk_of_a_finished_rollback_touches_nothing', function (): voi
     expect(Asset::query()->count())->toBe(3)
         ->and(ImportedRecord::query()->whereNotNull('rolled_back_at')->count())->toBe(0);
 });
+
+test('a_resumed_batch_survives_the_callbacks_of_the_batch_it_abandoned', function (): void {
+    config()->set('imports.queue.connection', 'database');
+    $team = team();
+    $batch = uploadAssets($team, admin($team), assetsCsv(assetRows(4)))->preview()->commit();
+
+    CarbonImmutable::setTestNow(now()->addHours(7));   // the queue is slow, not lost: the jobs are still there
+    expect(Imports::sweep()->failedCommits)->toBe(1);
+
+    $batch->resume();
+    drainQueue();
+
+    expect($batch->status())->toBe(BatchStatus::Completed)
+        ->and(Asset::query()->count())->toBe(4);
+});
+
+test('a_retried_undo_survives_the_callbacks_of_the_undo_it_abandoned', function (): void {
+    config()->set('imports.queue.connection', 'database');
+    config()->set('imports.preview.sync_threshold', 1);   // the undo of 3 records goes to the queue
+    $team = team();
+    $session = uploadAssets($team, admin($team), assetsCsv(assetRows(3)))->preview();
+    drainQueue();
+    $batch = $session->commit();
+    drainQueue();
+    $batch->rollback();
+
+    CarbonImmutable::setTestNow(now()->addHours(7));
+    expect(Imports::sweep()->failedRollbacks)->toBe(1);
+
+    $batch->rollback();
+    drainQueue();
+
+    expect($batch->isRolledBack())->toBeTrue()
+        ->and(Asset::query()->count())->toBe(0);
+});

@@ -37,6 +37,24 @@ final class Commits
         }
     }
 
+    /**
+     * Whether a job batch's callback is stale: a batch the import abandoned (cancelled by a sweep
+     * or a failed undo) and has since replaced with a resumed one. Its late callbacks must not
+     * close the run that replaced it.
+     *
+     * @param  'laravel_batch_id'|'rollback_batch_id'  $column
+     */
+    public static function stale(Batch $laravel, int|string $batchId, string $column): bool
+    {
+        if (! $laravel->cancelled()) {
+            return false;
+        }
+
+        $current = ImportModels::batch()::query()->whereKey($batchId)->value($column);
+
+        return is_string($current) && $current !== $laravel->id;
+    }
+
     private static function dispatch(ImportBatch $batch, int $from): void
     {
         $batchId = Keys::of($batch);
@@ -56,9 +74,17 @@ final class Commits
         $pending = Bus::batch([$chain])
             ->name('imports:commit:'.$batchId)
             ->then(static function (Batch $laravel) use ($batchId): void {
+                if (self::stale($laravel, $batchId, 'laravel_batch_id')) {
+                    return;
+                }
+
                 app(FinishImportAction::class)->execute($batchId, $laravel->cancelled());
             })
             ->catch(static function (Batch $laravel, ?Throwable $exception) use ($batchId): void {
+                if (self::stale($laravel, $batchId, 'laravel_batch_id')) {
+                    return;
+                }
+
                 app(FailImportAction::class)->execute($batchId, 'chunk_failed', $exception?->getMessage());
             });
 

@@ -22,6 +22,7 @@ use RoundlyConsulting\Imports\Registry\ImporterRegistry;
 use RoundlyConsulting\Imports\Support\Abilities;
 use RoundlyConsulting\Imports\Support\Access;
 use RoundlyConsulting\Imports\Support\Audits;
+use RoundlyConsulting\Imports\Support\Commits;
 use RoundlyConsulting\Imports\Support\ImportLock;
 use RoundlyConsulting\Imports\Support\ImportModels;
 use RoundlyConsulting\Imports\Support\ImportsConfig;
@@ -113,6 +114,10 @@ final readonly class RollbackImportAction
             ->name('imports:rollback:'.$batchId)
             ->allowFailures()
             ->finally(static function (Batch $laravel) use ($batchId): void {
+                if (Commits::stale($laravel, $batchId, 'rollback_batch_id')) {
+                    return;
+                }
+
                 app(FinishRollbackAction::class)->execute($batchId, $laravel->hasFailures() ? 'chunk_failed' : null);
             });
 

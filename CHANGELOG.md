@@ -6,6 +6,12 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 
 ## Unreleased
 
+### Fixed
+
+- A commit resumed after the sweeper abandoned it, or an undo retried after it was abandoned, is no longer closed as
+  `cancelled` (or its undo finished early) by the late callbacks of the job batch it replaced.
+- An XLSX serial date past 9999-12-31 in a 1904 workbook is refused like one in a 1900 workbook.
+
 ## 1.3.0 - 2026-11-25
 
 ### Added
