@@ -71,7 +71,13 @@ final readonly class RollbackImportAction
             'rollback_actor_id' => $actor?->getKey(),
         ])->save();
 
-        Event::dispatch(new ImportRollbackStarted(Audits::for($session, $batch, $actor)));
+        // The session is locked as rolling back: a failing listener must not strand it there until
+        // the sweep gives up on it, so its error is reported and the undo goes on.
+        try {
+            Event::dispatch(new ImportRollbackStarted(Audits::for($session, $batch, $actor)));
+        } catch (Throwable $exception) {
+            report($exception);
+        }
 
         $ids = ImportModels::record()::query()
             ->where('batch_id', $batch->getKey())

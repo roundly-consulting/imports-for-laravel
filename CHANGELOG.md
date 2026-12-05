@@ -15,6 +15,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
   messages (or a long cell when `imports.limits.cell_length` allows more); the XLSX writer strips U+FFFE and U+FFFF,
   which Excel refuses.
 - A huge `page` on the rows endpoint answers an empty page instead of a 500.
+- A failing `ImportRollbackStarted` listener is reported and the undo goes on, instead of leaving the session in
+  `rolling_back` until the sweep fails it.
 
 ## 1.3.0 - 2026-11-25
 

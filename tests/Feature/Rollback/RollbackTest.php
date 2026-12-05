@@ -304,3 +304,22 @@ test('a_record_invisible_at_commit_is_reported', function (): void {
     expect(Asset::query()->count())->toBe(1)
         ->and(ImportedRecord::query()->value('rollback_reason'))->toBe('no_checksum');
 });
+
+// Rust twin dual review 2026-12 (wave 5b), B61: a throwing listener left the session locked in
+// `rolling_back` until the sweep failed it 30 minutes later.
+
+it('B61: a failing ImportRollbackStarted listener is reported and the undo still finishes', function (): void {
+    Exceptions::fake();
+    $team = team();
+    $batch = uploadAssets($team, admin($team), assetsCsv(assetRows(2)))->preview()->commit();
+    Event::listen(ImportRollbackStarted::class, static function (): never {
+        throw new RuntimeException('listener down');
+    });
+
+    $batch->rollback();
+
+    expect($batch->model()->refresh()->rollback_status)->toBe(RollbackStatus::RolledBack)
+        ->and($batch->session()->status())->toBe(SessionStatus::RolledBack)
+        ->and(Asset::query()->count())->toBe(0);
+    Exceptions::assertReported(static fn (RuntimeException $exception): bool => $exception->getMessage() === 'listener down');
+});
