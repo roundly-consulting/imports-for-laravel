@@ -14,6 +14,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 - The XLSX error report cuts every cell to the 32,767 characters a cell holds instead of failing on a row with long
   messages (or a long cell when `imports.limits.cell_length` allows more); the XLSX writer strips U+FFFE and U+FFFF,
   which Excel refuses.
+- A huge `page` on the rows endpoint answers an empty page instead of a 500.
 
 ## 1.3.0 - 2026-11-25
 

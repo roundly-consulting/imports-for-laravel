@@ -85,3 +85,22 @@ it('C-10: deleting a saved mapping answers 200 under Imports::fake()->withoutRun
 
     Imports::assertMappingDeleted('API');
 });
+
+// Rust twin dual review 2026-12 (wave 5b), B60: a huge page on `status=all` with template rows
+// overflowed the skip arithmetic (int → float → TypeError → 500).
+
+it('B60: a huge page of every row answers 200 with an empty page', function (): void {
+    $team = team();
+    $user = admin($team);
+    $rows = [['AST-0042', 'SN-99812', 'ThinkPad T14', 'active', '2026-01-15', '1299.00', 'yes', '', ''], ...assetRows(3)];
+    $id = Imports::for($team)->by($user)->upload('assets', assetsCsv($rows))->preview()->id();
+    $this->actingAs($user);
+
+    expect(Imports::for($team)->by($user)->session($id)->counts()->templateRows)->toBe(1);
+
+    foreach (['all', 'creates', 'invalid', 'flagged'] as $status) {
+        $this->getJson("/api/imports/sessions/{$id}/rows?status={$status}&page=9223372036854775807")->assertOk()->assertJsonPath('data', []);
+    }
+
+    $this->getJson("/api/imports/sessions/{$id}/rows?status=all&per_page=1&page=9223372036854775807")->assertOk()->assertJsonPath('data', []);
+});

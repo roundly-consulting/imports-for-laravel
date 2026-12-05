@@ -57,7 +57,8 @@ final readonly class RowQuery
     {
         $perPage = max(1, min(500, $perPage));
         $page = max(1, $page ?? Paginator::resolveCurrentPage());
-        $skip = ($page - 1) * $perPage;
+        // Saturates: a huge page is past every row, not an overflow to float.
+        $skip = $page - 1 > intdiv(PHP_INT_MAX, $perPage) ? PHP_INT_MAX : ($page - 1) * $perPage;
 
         if ($this->streams()) {
             if ($this->filter->everyRow) {
@@ -292,7 +293,14 @@ final readonly class RowQuery
         if ($skip > 0) {
             // Template rows can only be the first WINDOW rows read: past them, a data row's position
             // among the rows read is its position among data rows plus the template rows.
-            $read = $skip + $this->session->countOf('template_rows');
+            $templates = $this->session->countOf('template_rows');
+
+            // No file holds that many rows: the page is past the end.
+            if ($skip > PHP_INT_MAX - $templates) {
+                return;
+            }
+
+            $read = $skip + $templates;
             $target = intdiv($read, $size);
 
             if ($target > 0 && $target * $size >= TemplateRows::WINDOW) {
