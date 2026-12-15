@@ -8,6 +8,7 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 
 ### Fixed
 
+- An undo whose job batch cannot be dispatched fails at once (`dispatch_failed`) instead of staying `rolling_back` until the sweep.
 - A file-batch preview writes under the session lock and refuses a session a commit took meanwhile, instead of setting it back to `previewed`.
 - A commit resumed after the sweeper abandoned it, or an undo retried after it was abandoned, is no longer closed as
   `cancelled` (or its undo finished early) by the late callbacks of the job batch it replaced.

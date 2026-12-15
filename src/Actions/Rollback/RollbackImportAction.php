@@ -135,7 +135,14 @@ final readonly class RollbackImportAction
             $pending->onQueue($queue);
         }
 
-        $laravel = $pending->dispatch();
+        // A refused dispatch would strand the session as rolling back until the sweep: fail the undo now.
+        try {
+            $laravel = $pending->dispatch();
+        } catch (Throwable $exception) {
+            $this->container->make(FinishRollbackAction::class)->execute($batchId, 'dispatch_failed');
+
+            throw $exception;
+        }
         $batch->forceFill(['rollback_batch_id' => $laravel->id])->save();
 
         return $batch->refresh();
