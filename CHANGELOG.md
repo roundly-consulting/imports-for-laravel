@@ -6,6 +6,8 @@ follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project
 
 ## Unreleased
 
+## 1.3.1 - 2026-12-16
+
 ### Fixed
 
 - An undo whose job batch cannot be dispatched fails at once (`dispatch_failed`) instead of staying `rolling_back` until the sweep.
